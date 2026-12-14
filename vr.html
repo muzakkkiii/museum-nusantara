@@ -1,0 +1,71 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Museum Nusantara VR</title>
+<script>
+function lapor(t){let d=document.getElementById("galat");if(!d){d=document.createElement("div");d.id="galat";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99;background:#fff;color:#a00;padding:12px;font:16px sans-serif";document.documentElement.appendChild(d);}d.textContent+=t+" ";}
+addEventListener("error",e=>lapor("Gagal: "+(e.message||(e.target&&e.target.src)||"tidak diketahui")),true);
+addEventListener("load",()=>{if(!window.AFRAME)lapor("A-Frame tidak termuat. Periksa internet.");if(typeof KOLEKSI==="undefined")lapor("data.js tidak ditemukan di folder yang sama.");});
+</script>
+<script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+<script src="data.js"></script></head><body>
+<a-scene shadow="type: pcfsoft" cursor="rayOrigin: mouse" raycaster="objects: .pilih" fog="type: linear; color: #0b1514; near: 9; far: 22">
+  <a-sky color="#0b1514"></a-sky>
+  <a-entity light="type: ambient; intensity: .45; color: #ffe9c4"></a-entity>
+  <a-entity light="type: directional; intensity: .35; castShadow: true" position="2 6 4"></a-entity>
+  <a-entity id="rig" position="0 0 2.5"><a-entity camera look-controls wasd-controls="acceleration: 20" position="0 1.6 0"></a-entity></a-entity>
+</a-scene>
+<script>
+const scene = document.querySelector("a-scene"), rig = document.querySelector("#rig");
+const box = (position, width, height, depth, color, extra) =>
+  el("a-box", {position, width, height, depth, color, shadow:"receive: true", ...extra}, scene);
+const teks = (value, position, width, color, parent) =>
+  el("a-text", {value, position, width, color, align:"center", "wrap-count":34}, parent || scene);
+
+box("0 -.1 -1", 14, .2, 12, "#4a2c1c");                      // lantai
+box("0 .01 -.5", 3, .01, 9, "#7d1f1f");                      // karpet
+box("0 2.5 -6", 14, 5, .2, "#163a37");                       // dinding
+box("-7 2.5 -1", .2, 5, 10, "#d9c9a5");
+box("7 2.5 -1", .2, 5, 10, "#d9c9a5");
+for (const x of [-6, -2, 2, 6]) {                             // tiang jati
+  box(`${x} 2.2 -5.6`, .35, 4.4, .35, "#6b3f22");
+  box(`${x} 4.3 -5.6`, .7, .2, .7, "#d4a947");
+}
+box("0 4.6 -5.6", 13, .3, .4, "#6b3f22");
+for (let x = -6.5; x <= 6.5; x += .65)                        // ornamen emas
+  box(`${x} 1 -5.85`, .25, .25, .05, "#d4a947", {rotation:"0 0 45"});
+teks("MUSEUM NUSANTARA", "0 3.9 -5.3", 11, "#f2d27a");
+const info = teks("Klik atau ketuk sebuah koleksi", "0 3.1 -4.6", 5, "#fff");
+
+let audio;
+function gong(){
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  [110, 221, 297].forEach((f, i) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.frequency.value = f;
+    g.gain.setValueAtTime(.3 / (i + 1), t);
+    g.gain.exponentialRampToValueAtTime(.001, t + 3);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 3);
+  });
+}
+
+KOLEKSI.forEach((k, i) => {
+  const x = (i - 1) * 3.4, z = -3;
+  box(`${x} .1 ${z}`, 2, .2, 2, "#d4a947");
+  const alas = box(`${x} .55 ${z}`, 1.7, .7, 1.7, "#efe4c8", {class:"pilih"});
+  const m = buatModel(k, scene);
+  m.setAttribute("position", `${x} .9 ${z}`);
+  m.setAttribute("scale", ".85 .85 .85");
+  m.setAttribute("animation", {property:"rotation", to:"0 360 0", dur:18000, loop:true, easing:"linear"});
+  [...m.children].forEach(c => { c.classList.add("pilih"); c.setAttribute("shadow", "cast: true"); });
+  el("a-entity", {light:"type: point; color: #ffd58a; intensity: .7; distance: 3.5", position:`${x} 3 ${z+.5}`}, scene);
+  el("a-ring", {"radius-inner":1.25, "radius-outer":1.35, rotation:"-90 0 0", position:`${x} .03 ${z}`, color:"#d4a947"}, scene);
+  teks(k.nama, `${x} .55 ${z+.87}`, 4, "#3a1f10");
+  const pilih = () => {
+    info.setAttribute("value", k.nama + "\n" + k.info);
+    rig.setAttribute("animation", {property:"position", to:`${x*.7} 0 1`, dur:1200, easing:"easeInOutQuad"});
+    if (k.nama === "Gong") gong();
+  };
+  alas.addEventListener("click", pilih);
+  m.addEventListener("click", pilih);
+});
+</script></body></html>
